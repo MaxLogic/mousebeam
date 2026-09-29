@@ -55,6 +55,10 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
+        <DCC_DcuOutput>..\_dcus\$(Platform)\$(Config)</DCC_DcuOutput>
+        <DCC_ExeOutput>..\</DCC_ExeOutput>
+        <DCC_HppOutput>..\_dcus\$(Platform)\$(Config)</DCC_HppOutput>
+        <DCC_ObjOutput>..\_dcus\$(Platform)\$(Config)</DCC_ObjOutput>
         <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;$(DCC_Namespace)</DCC_Namespace>
         <SanitizedProjectName>xMouse</SanitizedProjectName>
         <VerInfo_AutoGenVersion>true</VerInfo_AutoGenVersion>
@@ -95,11 +99,7 @@
         <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
-        <DCC_DcuOutput>..\_dcus</DCC_DcuOutput>
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
-        <DCC_ExeOutput>..\</DCC_ExeOutput>
-        <DCC_HppOutput>..\_dcus</DCC_HppOutput>
-        <DCC_ObjOutput>..\_dcus</DCC_ObjOutput>
         <Version>7.0</Version>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">

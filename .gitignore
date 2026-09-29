@@ -137,3 +137,5 @@ GTAGS
 .dak/
 msbuild.log
 *.cache
+.codex/
+.claude/skills/
