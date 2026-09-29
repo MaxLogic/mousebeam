@@ -1004,6 +1004,7 @@
             <Form>AxisArmForm</Form>
             <FormType>dfm</FormType>
         </DCCReference>
+         <DCCReference Include="Crosshair.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.Classes, System.SysUtils,
+  System.Classes, System.SysUtils, System.Types,
   Winapi.Messages, Winapi.Windows,
   Vcl.Controls, Vcl.Forms, Vcl.Graphics;
 
@@ -15,15 +15,10 @@ type
     procedure CreateParams(var Params: TCreateParams); override;
     procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
   public
+    function DeferTopmost(const aPosInfo: HDWP): HDWP;
+    function DeferTopmostBounds(const aPosInfo: HDWP; const aBounds: TRect): HDWP;
     procedure EnsureTopmost;
-    procedure SetTopmostBounds(const aLeft: Integer; const aTop: Integer; const aWidth: Integer;
-      const aHeight: Integer);
   end;
-
-const
-  cLineSize = 10;
-  cMouseSpaceTopLeft = 50;
-  cMouseSpaceRightBottom = 50;
 
 implementation
 
@@ -33,6 +28,27 @@ procedure TAxisArmForm.CreateParams(var Params: TCreateParams);
 begin
   inherited;
   Params.ExStyle := Params.ExStyle or WS_EX_NOACTIVATE or WS_EX_TOOLWINDOW;
+end;
+
+function TAxisArmForm.DeferTopmost(const aPosInfo: HDWP): HDWP;
+begin
+  Result := DeferWindowPos(aPosInfo, Handle, HWND_TOPMOST, 0, 0, 0, 0,
+    SWP_NOACTIVATE or SWP_NOMOVE or SWP_NOOWNERZORDER or SWP_NOSIZE or SWP_SHOWWINDOW);
+end;
+
+function TAxisArmForm.DeferTopmostBounds(const aPosInfo: HDWP; const aBounds: TRect): HDWP;
+var
+  lFlags: Cardinal;
+begin
+  // Resizing a layered window reallocates and repaints its surface; a pure move does not.
+  lFlags := SWP_NOACTIVATE or SWP_NOOWNERZORDER;
+  if (aBounds.Width = Width) and (aBounds.Height = Height) then
+    lFlags := lFlags or SWP_NOSIZE;
+  if not IsWindowVisible(Handle) then
+    lFlags := lFlags or SWP_SHOWWINDOW;
+
+  Result := DeferWindowPos(aPosInfo, Handle, HWND_TOPMOST, aBounds.Left, aBounds.Top, aBounds.Width,
+    aBounds.Height, lFlags);
 end;
 
 procedure TAxisArmForm.EnsureTopmost;
@@ -58,24 +74,6 @@ end;
 
 procedure TAxisArmForm.FormDestroy(Sender: TObject);
 begin
-end;
-
-procedure TAxisArmForm.SetTopmostBounds(const aLeft: Integer; const aTop: Integer; const aWidth: Integer;
-  const aHeight: Integer);
-var
-  lHeight: Integer;
-  lWidth: Integer;
-begin
-  lWidth := aWidth;
-  if lWidth < 0 then
-    lWidth := 0;
-
-  lHeight := aHeight;
-  if lHeight < 0 then
-    lHeight := 0;
-
-  SetWindowPos(Handle, HWND_TOPMOST, aLeft, aTop, lWidth, lHeight,
-    SWP_NOACTIVATE or SWP_NOOWNERZORDER or SWP_SHOWWINDOW);
 end;
 
 procedure TAxisArmForm.WMMouseActivate(var Message: TWMMouseActivate);
