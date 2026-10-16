@@ -271,6 +271,11 @@
       Caption = 'Active'
       OnClick = MnuActiveClick
     end
+    object fMnuSwapArmColors: TMenuItem
+      AutoCheck = True
+      Caption = 'Swap arm colours'
+      OnClick = MnuSwapArmColorsClick
+    end
     object fMnuSettings: TMenuItem
       Caption = 'Settings...'
       OnClick = MnuSettingsClick

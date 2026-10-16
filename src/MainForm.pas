@@ -17,12 +17,14 @@ type
     fMnuActive: TMenuItem;
     fSeparatorMenuItem: TMenuItem;
     fMnuSettings: TMenuItem;
+    fMnuSwapArmColors: TMenuItem;
     fEvery3SecTimer: TTimer;
     procedure ShapingTimerTimer(Sender: TObject);
     procedure MnuExitClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure MnuActiveClick(Sender: TObject);
     procedure MnuSettingsClick(Sender: TObject);
+    procedure MnuSwapArmColorsClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -71,7 +73,7 @@ begin
   fActive := True;
   fMnuActive.Checked := True;
   fShapingTimer.Enabled := True;
-  fCrosshair.RefreshColor;
+  fCrosshair.RefreshColor(fMnuSwapArmColors.Checked);
   fCrosshair.Show;
 end;
 
@@ -110,6 +112,11 @@ begin
   end;
 end;
 
+procedure TMainForm.MnuSwapArmColorsClick(Sender: TObject);
+begin
+  fCrosshair.RefreshColor(fMnuSwapArmColors.Checked);
+end;
+
 procedure TMainForm.SetActive(const aValue: Boolean);
 begin
   fActive := aValue;
@@ -129,7 +136,7 @@ end;
 procedure TMainForm.Every3SecTimerTimer(Sender: TObject);
 begin
   if fActive then
-    fCrosshair.RefreshColor;
+    fCrosshair.RefreshColor(fMnuSwapArmColors.Checked);
 end;
 
 procedure TMainForm.WMMouseActivate(var Message: TWMMouseActivate);

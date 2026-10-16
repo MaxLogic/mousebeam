@@ -25,7 +25,7 @@ type
     destructor Destroy; override;
 
     procedure Hide;
-    procedure RefreshColor;
+    procedure RefreshColor(const aSwapColors: Boolean);
     procedure Show;
     procedure UpdatePosition;
   end;
@@ -38,7 +38,6 @@ const
 implementation
 
 uses
-  System.Win.Registry,
   Winapi.DwmApi,
   Vcl.Controls, Vcl.Forms, Vcl.Graphics;
 
@@ -144,37 +143,82 @@ begin
   Result := False;
 end;
 
-procedure TCrosshair.RefreshColor;
+function ReadDwordOrDefault(const aKey: HKEY; const aName: string; const aDefault: DWORD): DWORD;
+var
+  lData, lDataSize, lDataType: DWORD;
+begin
+  lData := 0;
+  lDataSize := SizeOf(lData);
+  if (RegQueryValueEx(aKey, PChar(aName), nil, @lDataType, @lData, @lDataSize) = ERROR_SUCCESS) and
+    (lDataType = REG_DWORD) and (lDataSize = SizeOf(lData)) then
+    Result := lData
+  else
+    Result := aDefault;
+end;
+
+function ChooseArmColor(const aFilterActive, aFilterType: DWORD; const aHighContrast: Boolean;
+  const aWindowColor: COLORREF; const aSwapColors: Boolean): TColor;
+const
+  cFilterInverted = 1;
+  cFilterGrayscaleInverted = 2;
+begin
+  if aHighContrast then
+  begin
+    // Contrast against the unfiltered HC window background. Inverting both colors preserves contrast.
+    if (299 * GetRValue(aWindowColor) + 587 * GetGValue(aWindowColor) +
+      114 * GetBValue(aWindowColor)) >= 128000 then
+      Result := clBlack
+    else
+      Result := clWhite;
+  end
+
+  // Grayscale and color-vision correction filters preserve black/white; only inversion swaps them.
+  else if (aFilterActive = 1) and
+    ((aFilterType = cFilterInverted) or (aFilterType = cFilterGrayscaleInverted)) then
+    Result := clBlack
+  else
+    Result := clWhite;
+  if aSwapColors then
+  begin
+    if Result = clWhite then
+      Result := clBlack
+    else
+      Result := clWhite;
+  end;
+end;
+
+procedure TCrosshair.RefreshColor(const aSwapColors: Boolean);
 var
   lArm: TAxisArmForm;
   lColor: TColor;
-  lRegistry: TRegistry;
+  lFilterActive, lFilterType: DWORD;
+  lHighContrast: HIGHCONTRAST;
+  lHighContrastOn: Boolean;
+  lKey: HKEY;
 begin
-  // Windows color filtering (e.g. inverted colors) turns white arms black, so compensate for it.
-  lRegistry := TRegistry.Create;
-  try
-    lRegistry.RootKey := HKEY_CURRENT_USER;
-    if lRegistry.OpenKeyReadOnly('\Software\Microsoft\ColorFiltering') then
-    begin
-      try
-        if lRegistry.ReadInteger('Active') = 1 then
-          lColor := clBlack
-        else
-        begin
-          lColor := clWhite;
-        end;
-
-        for lArm in fArms do
-        begin
-          if lArm.Color <> lColor then
-            lArm.Color := lColor;
-        end;
-      finally
-        lRegistry.CloseKey;
-      end;
+  // Missing, unreadable or malformed values mean no known inversion; always apply a color.
+  lFilterActive := 0;
+  lFilterType := 0;
+  if RegOpenKeyEx(HKEY_CURRENT_USER, 'Software\Microsoft\ColorFiltering', 0, KEY_QUERY_VALUE, lKey) =
+    ERROR_SUCCESS then
+  begin
+    try
+      lFilterActive := ReadDwordOrDefault(lKey, 'Active', 0);
+      lFilterType := ReadDwordOrDefault(lKey, 'FilterType', 0);
+    finally
+      RegCloseKey(lKey);
     end;
-  finally
-    lRegistry.Free;
+  end;
+
+  lHighContrast := Default(HIGHCONTRAST);
+  lHighContrast.cbSize := SizeOf(lHighContrast);
+  lHighContrastOn := SystemParametersInfo(SPI_GETHIGHCONTRAST, SizeOf(lHighContrast), @lHighContrast, 0) and
+    ((lHighContrast.dwFlags and HCF_HIGHCONTRASTON) <> 0);
+  lColor := ChooseArmColor(lFilterActive, lFilterType, lHighContrastOn, GetSysColor(COLOR_WINDOW), aSwapColors);
+  for lArm in fArms do
+  begin
+    if lArm.Color <> lColor then
+      lArm.Color := lColor;
   end;
 end;
 
